@@ -57,7 +57,7 @@ const ListaFilmes = ({navigation}) => {
   const renderFilme = ({item}) => (
     <TouchableOpacity
       style={styles.filmeContainer}
-      onPress={() => navigation.navigate('DetalhesFilme')}>
+      onPress={() => navigation.navigate('DetalhesFilme', {filme: item})}>
       <Image source={{uri: item.poster}} style={styles.poster} />
       <View style={styles.infoContainer}>
         <Text style={styles.titulo}>{item.titulo}</Text>
