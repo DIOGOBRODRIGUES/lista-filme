@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   SafeAreaView,
   FlatList,
@@ -7,74 +7,74 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
+import axios from 'axios';
 
-// Dados dos filmes
-const filmes = [
-  {
-    id: '1',
-    titulo: 'Vingadores: Ultimato',
-    ano: 2019,
-    genero: 'Ação',
-    poster: 'https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg',
-    nota: 8.4,
-  },
-  {
-    id: '2',
-    titulo: 'Parasita',
-    ano: 2019,
-    genero: 'Thriller',
-    poster: 'https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg',
-    nota: 8.6,
-  },
-  {
-    id: '3',
-    titulo: 'Coringa',
-    ano: 2019,
-    genero: 'Drama',
-    poster: 'https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg',
-    nota: 8.4,
-  },
-  {
-    id: '4',
-    titulo: 'Interestelar',
-    ano: 2014,
-    genero: 'Ficção Científica',
-    poster: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-    nota: 8.6,
-  },
-  {
-    id: '5',
-    titulo: 'Pantera Negra',
-    ano: 2018,
-    genero: 'Ação',
-    poster: 'https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg',
-    nota: 7.3,
-  },
-];
+// URL da API - usando TMDB (The Movie Database)
+const API_URL = 'https://api.themoviedb.org/3/movie/popular?api_key=8265bd1679663a7ea12ac168da84d2e8&language=pt-BR';
 
-const ListaFilmes = ({navigation}) => {
-  const renderFilme = ({item}) => (
-    <TouchableOpacity
-      style={styles.filmeContainer}
-      onPress={() => navigation.navigate('DetalhesFilme', {filme: item})}>
-      <Image source={{uri: item.poster}} style={styles.poster} />
+const ListaFilmes = () => {
+  const [filmes, setFilmes] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+
+  // Função para buscar filmes da API
+  const buscarFilmes = async () => {
+    try {
+      setCarregando(true);
+      const response = await axios.get(API_URL);
+      setFilmes(response.data.results);
+    } catch (error) {
+      console.error('Erro ao buscar filmes:', error);
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  // useEffect para chamar a API quando o componente carregar
+  useEffect(() => {
+    buscarFilmes();
+  }, []);
+
+  // Função para renderizar cada filme
+  const renderFilme = ({ item }) => (
+    <TouchableOpacity style={styles.filmeContainer}>
+      <Image
+        source={{ uri: `https://image.tmdb.org/t/p/w500${item.poster_path}` }}
+        style={styles.poster}
+      />
       <View style={styles.infoContainer}>
-        <Text style={styles.titulo}>{item.titulo}</Text>
-        <Text style={styles.ano}>{item.ano} • {item.genero}</Text>
+        <Text style={styles.titulo}>{item.title}</Text>
+        <Text style={styles.ano}>
+          {new Date(item.release_date).getFullYear()}
+        </Text>
         <View style={styles.notaContainer}>
-          <Text style={styles.notaTexto}>⭐ {item.nota}</Text>
+          <Text style={styles.notaTexto}>⭐ {item.vote_average.toFixed(1)}</Text>
         </View>
       </View>
     </TouchableOpacity>
   );
 
+  // Se estiver carregando, mostra o loading
+  if (carregando) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.header}>🎬 Lista de Filmes</Text>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#ffd700" />
+          <Text style={styles.loadingText}>Carregando filmes...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
+      <Text style={styles.header}>🎬 Lista de Filmes</Text>
       <FlatList
         data={filmes}
         renderItem={renderFilme}
-        keyExtractor={item => item.id}
+        keyExtractor={item => item.id.toString()}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.lista}
       />
@@ -144,5 +144,16 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#000',
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    color: '#fff',
+    marginTop: 10,
+    fontSize: 16,
+  },
 });
+
 export default ListaFilmes;
